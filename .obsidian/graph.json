@@ -1,0 +1,72 @@
+{
+  "collapse-filter": false,
+  "search": "",
+  "showTags": true,
+  "showAttachments": false,
+  "hideUnresolved": false,
+  "showOrphans": false,
+  "collapse-color-groups": false,
+  "colorGroups": [
+    {
+      "query": "path:\"knowledge/zk-ML Agent Vault MOC\"",
+      "color": {
+        "a": 1,
+        "rgb": 16766720
+      }
+    },
+    {
+      "query": "path:\"knowledge/architecture\"",
+      "color": {
+        "a": 1,
+        "rgb": 5685503
+      }
+    },
+    {
+      "query": "path:\"knowledge/ml-model\"",
+      "color": {
+        "a": 1,
+        "rgb": 3381555
+      }
+    },
+    {
+      "query": "path:\"knowledge/zk-proofs\"",
+      "color": {
+        "a": 1,
+        "rgb": 8913151
+      }
+    },
+    {
+      "query": "path:\"knowledge/smart-contracts\"",
+      "color": {
+        "a": 1,
+        "rgb": 16744448
+      }
+    },
+    {
+      "query": "path:\"knowledge/frontend\"",
+      "color": {
+        "a": 1,
+        "rgb": 52479
+      }
+    },
+    {
+      "query": "path:\"knowledge/concepts\"",
+      "color": {
+        "a": 1,
+        "rgb": 15761536
+      }
+    }
+  ],
+  "collapse-display": false,
+  "showArrow": true,
+  "textFadeMultiplier": -0.5,
+  "nodeSizeMultiplier": 1.3,
+  "lineSizeMultiplier": 0.8,
+  "collapse-forces": false,
+  "centerStrength": 0.4,
+  "repelStrength": 13,
+  "linkStrength": 1,
+  "linkDistance": 120,
+  "scale": 0.6804340694122968,
+  "close": true
+}

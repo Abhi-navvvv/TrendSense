@@ -1,0 +1,5 @@
+{
+  "buildCommand": "node scripts/copy-weights.js && pnpm --filter web build",
+  "outputDirectory": "apps/web/.next",
+  "framework": "nextjs"
+}

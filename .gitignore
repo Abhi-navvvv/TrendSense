@@ -1,0 +1,41 @@
+# Node / Frontend
+node_modules/
+.next/
+out/
+.env*.local
+
+# Rust / SP1
+target/
+elf/
+*.key
+proof.json
+settings.json
+witness.json
+
+# Python / ML
+__pycache__/
+*.pyc
+venv/
+.venv/
+*.safetensors
+*.onnx
+
+# Allow model weights to be committed (needed for Vercel deployment)
+!model/weights/
+
+# System / IDEs
+.DS_Store
+.vscode/
+
+# Solidity / Foundry
+contracts/out/
+contracts/cache/
+contracts/broadcast/
+.env
+
+# Playwright E2E
+**/test-results/
+**/playwright-report/
+**/blob-report/
+**/.playwright/
+**/playwright/.cache/

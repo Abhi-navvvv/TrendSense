@@ -1,0 +1,30 @@
+{
+  "features": [
+    "momentum_1",
+    "momentum_5",
+    "momentum_20",
+    "sma_ratio_10",
+    "sma_ratio_30",
+    "ema_ratio_12",
+    "rsi_14",
+    "macd",
+    "macd_signal_diff",
+    "rolling_vol_20",
+    "atr_ratio_14",
+    "bollinger_pct_b",
+    "volume_change_1",
+    "volume_sma_ratio",
+    "hl_spread"
+  ],
+  "input_dim": 15,
+  "hidden_dim": 24,
+  "num_classes": 3,
+  "class_tokens": [
+    14,
+    15,
+    16
+  ],
+  "weights_hash": "0x6bd72036440a1cb4298bfb4f7103b2c30880db0a68dd8dd4fbb2dac87627de38",
+  "total_parameters": 459,
+  "model_type": "2-Layer MLP (Verifiable)"
+}
