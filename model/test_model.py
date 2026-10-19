@@ -15,7 +15,7 @@ from model import (
 def test_feature_list_size():
     """Verify features length is 15."""
     assert len(FEATURES) == 15, f"Expected 15 features, got {len(FEATURES)}"
-    print("✅ test_feature_list_size passed")
+    print("test_feature_list_size passed")
 
 
 def test_model_output_shape():
@@ -24,7 +24,7 @@ def test_model_output_shape():
     x = np.random.randn(1, INPUT_DIM)
     probs = model.forward(x)
     assert probs.shape == (1, NUM_CLASSES), f"Expected (1,3), got {probs.shape}"
-    print("✅ test_model_output_shape passed")
+    print("test_model_output_shape passed")
 
 
 def test_softmax_sums_to_one():
@@ -34,7 +34,7 @@ def test_softmax_sums_to_one():
     probs = model.forward(x)
     total = np.sum(probs, axis=1)
     assert np.allclose(total, 1.0, atol=1e-6), f"Softmax sum is {total}, expected 1.0"
-    print("✅ test_softmax_sums_to_one passed")
+    print("test_softmax_sums_to_one passed")
 
 
 def test_batch_forward():
@@ -44,7 +44,7 @@ def test_batch_forward():
     probs = model.forward(x)
     assert probs.shape == (5, NUM_CLASSES), f"Expected (5,3), got {probs.shape}"
     assert np.allclose(np.sum(probs, axis=1), 1.0, atol=1e-6)
-    print("✅ test_batch_forward passed")
+    print("test_batch_forward passed")
 
 
 def test_training_converges():
@@ -71,7 +71,7 @@ def test_training_converges():
     acc = np.mean(val_preds == y_val)
 
     assert acc > 0.78, f"MLP accuracy {acc:.4f} is below 78% threshold (linear models only reach ~70% on this data)"
-    print(f"✅ test_training_converges passed (MLP accuracy: {acc:.4f}, linear baseline: ~0.70)")
+    print(f"test_training_converges passed (MLP accuracy: {acc:.4f}, linear baseline: ~0.70)")
 
 
 def test_deterministic_predictions():
@@ -81,7 +81,7 @@ def test_deterministic_predictions():
     probs1 = model.forward(x).copy()
     probs2 = model.forward(x).copy()
     assert np.allclose(probs1, probs2), "Determinism check failed"
-    print("✅ test_deterministic_predictions passed")
+    print("test_deterministic_predictions passed")
 
 
 def test_synthetic_data_distribution():
@@ -90,7 +90,7 @@ def test_synthetic_data_distribution():
     unique_classes = set(targets.tolist())
     # Should at least cover HOLD and either BUY_ETH or BUY_USDC
     assert len(unique_classes) >= 2, f"Expected multiple classes, got {unique_classes}"
-    print("✅ test_synthetic_data_distribution passed")
+    print("test_synthetic_data_distribution passed")
 
 
 def test_class_tokens_mapping():
@@ -98,7 +98,7 @@ def test_class_tokens_mapping():
     assert CLASS_TOKENS[0] == 14
     assert CLASS_TOKENS[1] == 15
     assert CLASS_TOKENS[2] == 16
-    print("✅ test_class_tokens_mapping passed")
+    print("test_class_tokens_mapping passed")
 
 
 def test_backward_updates_weights():
@@ -112,7 +112,7 @@ def test_backward_updates_weights():
     model.backward(y, lr=0.1)
 
     assert not np.allclose(w1_before, model.W1), "Weights were not updated"
-    print("✅ test_backward_updates_weights passed")
+    print("test_backward_updates_weights passed")
 
 
 if __name__ == "__main__":
