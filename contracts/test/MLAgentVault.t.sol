@@ -127,7 +127,7 @@ contract MLAgentVaultTest {
     // Encoded test data
     bytes internal validPublicValues;
     bytes internal validProof;
-    bytes32 internal defaultWeightsHash = 0x6bd72036440a1cb4298bfb4f7103b2c30880db0a68dd8dd4fbb2dac87627de38;
+    bytes32 internal defaultWeightsHash = 0xe4616721210ac642b340dc397555042e1bd0dd717cf985b51f71110b1eb2c7c7;
 
     function setUp() public {
         // Deploy mocks
