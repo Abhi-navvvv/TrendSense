@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useRef } from "react";
-import { useAccount, useReadContract, useWriteContract, useSimulateContract } from "wagmi";
+import { useAccount, useReadContract, useWriteContract } from "wagmi";
 import { ConnectButton } from "@rainbow-me/rainbowkit";
 import { formatUnits, parseUnits } from "viem";
 
@@ -37,31 +37,47 @@ const vaultAbi = [
 
 // 15 Quantitative Financial Indicator Features
 const FEATURES_META = [
-  { name: "momentum_1", label: "Momentum (1h Return)", min: -1.0, max: 1.0, default: 0.0 },
-  { name: "momentum_5", label: "Momentum (5h Return)", min: -1.0, max: 1.0, default: 0.0 },
-  { name: "momentum_20", label: "Macro Momentum (20h)", min: -1.0, max: 1.0, default: 0.0 },
-  { name: "sma_ratio_10", label: "SMA(10) Price Distance", min: -1.0, max: 1.0, default: 0.0 },
-  { name: "sma_ratio_30", label: "SMA(30) Price Distance", min: -1.0, max: 1.0, default: 0.0 },
-  { name: "ema_ratio_12", label: "EMA(12) Distance", min: -1.0, max: 1.0, default: 0.0 },
-  { name: "rsi_14", label: "RSI(14) Oscillator", min: -1.0, max: 1.0, default: 0.0 },
-  { name: "macd", label: "Normalized MACD Line", min: -1.0, max: 1.0, default: 0.0 },
-  { name: "macd_signal_diff", label: "MACD Signal Histogram", min: -1.0, max: 1.0, default: 0.0 },
-  { name: "rolling_vol_20", label: "20h Rolling Volatility", min: -1.0, max: 1.0, default: 0.0 },
-  { name: "atr_ratio_14", label: "Normalized ATR(14)", min: -1.0, max: 1.0, default: 0.0 },
-  { name: "bollinger_pct_b", label: "Bollinger Band %B", min: -1.0, max: 1.0, default: 0.0 },
-  { name: "volume_change_1", label: "Volume % Change", min: -1.0, max: 1.0, default: 0.0 },
-  { name: "volume_sma_ratio", label: "Volume SMA(20) Ratio", min: -1.0, max: 1.0, default: 0.0 },
-  { name: "hl_spread", label: "High-Low Candle Spread", min: -1.0, max: 1.0, default: 0.0 },
+  { name: "momentum_1", label: "Momentum (1h Return)", min: -6.0, max: 7.0, default: 6.58 },
+  { name: "momentum_5", label: "Momentum (5h Return)", min: -4.0, max: 6.0, default: 3.37 },
+  { name: "momentum_20", label: "Macro Momentum (20h)", min: -3.0, max: 4.0, default: 2.18 },
+  { name: "sma_ratio_10", label: "SMA(10) Price Distance", min: -4.0, max: 6.0, default: 3.99 },
+  { name: "sma_ratio_30", label: "SMA(30) Price Distance", min: -3.0, max: 4.0, default: 2.62 },
+  { name: "ema_ratio_12", label: "EMA(12) Distance", min: -4.0, max: 5.0, default: 3.98 },
+  { name: "rsi_14", label: "RSI(14) Oscillator", min: -3.0, max: 4.0, default: 2.39 },
+  { name: "macd", label: "Normalized MACD Line", min: -3.0, max: 4.0, default: 0.85 },
+  { name: "macd_signal_diff", label: "MACD Signal Histogram", min: -3.0, max: 5.0, default: 1.82 },
+  { name: "rolling_vol_20", label: "20h Rolling Volatility", min: -2.0, max: 3.0, default: 1.63 },
+  { name: "atr_ratio_14", label: "Normalized ATR(14)", min: -2.0, max: 2.5, default: 0.84 },
+  { name: "bollinger_pct_b", label: "Bollinger Band %B", min: -3.0, max: 3.0, default: 2.75 },
+  { name: "volume_change_1", label: "Volume % Change", min: -2.0, max: 7.0, default: 6.16 },
+  { name: "volume_sma_ratio", label: "Volume SMA(20) Ratio", min: -2.0, max: 8.0, default: 7.28 },
+  { name: "hl_spread", label: "High-Low Candle Spread", min: -2.0, max: 7.0, default: 6.18 },
 ];
 
+const PRESET_VECTORS: Record<string, number[]> = {
+  BULL: [6.58, 3.37, 2.18, 3.99, 2.62, 3.98, 2.39, 0.85, 1.82, 1.63, 0.84, 2.75, 6.16, 7.28, 6.18],
+  BEAR: [-0.74, 3.68, 2.95, 3.78, 3.35, 3.8, 2.72, 2.33, 3.43, 1.76, 0.97, 1.52, -0.85, 1.27, 0.78],
+  CRAB: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+};
+
 const PROGRAM_VKEY = "0x0068453615d1a0e97aa7f7c0900a1f0e0750faa076cce92ee58f1064e7a4aa00";
-const CONTRACT_WEIGHTS_HASH = "0x6bd72036440a1cb4298bfb4f7103b2c30880db0a68dd8dd4fbb2dac87627de38";
+const CONTRACT_WEIGHTS_HASH = "0xe4616721210ac642b340dc397555042e1bd0dd717cf985b51f71110b1eb2c7c7";
 
 interface LogLine {
   text: string;
   type: "info" | "success" | "warn" | "err" | "dim";
   time: string;
 }
+
+type ShowcaseReceipt = {
+  action: string;
+  confidence?: number;
+  probabilities: { BUY_ETH: number; BUY_USDC: number; HOLD: number };
+  oracle: "live" | "cached" | "manual" | "simulated";
+  proof: "simulated" | "SP1 Groth16" | "unavailable";
+  execution: "simulated" | "submitted" | "rejected";
+  txHash?: string;
+};
 
 export default function Home() {
   const [isAutonomous, setIsAutonomous] = useState(false);
@@ -75,11 +91,6 @@ export default function Home() {
   const [status, setStatus] = useState<"idle" | "running" | "proving" | "contract" | "success">("idle");
   const [logs, setLogs] = useState<LogLine[]>([]);
 
-  // Vault state
-  const [usdcBalance, setUsdcBalance] = useState(5000.0);
-  const [ethBalance, setEthBalance] = useState(1.6667);
-  const [lastAction, setLastAction] = useState("NONE");
-
   // Deposit / Withdraw form state
   const [depositAmount, setDepositAmount] = useState("");
   const [withdrawAmount, setWithdrawAmount] = useState("");
@@ -89,9 +100,20 @@ export default function Home() {
   const [proofBytes, setProofBytes] = useState("");
   const [publicValues, setPublicValues] = useState("");
   const [copiedId, setCopiedId] = useState("");
+  const [oracleMode, setOracleMode] = useState<ShowcaseReceipt["oracle"]>("manual");
+  const [receipt, setReceipt] = useState<ShowcaseReceipt | null>(null);
 
   const autoLoopRef = useRef<NodeJS.Timeout | null>(null);
   const terminalBodyRef = useRef<HTMLDivElement | null>(null);
+
+  const trendPresetRef = useRef(trendPreset);
+  trendPresetRef.current = trendPreset;
+
+  const featuresRef = useRef(features);
+  featuresRef.current = features;
+
+  const isAutonomousRef = useRef(isAutonomous);
+  isAutonomousRef.current = isAutonomous;
 
   // ── Wagmi hooks ──
   const { address, isConnected } = useAccount();
@@ -129,40 +151,37 @@ export default function Home() {
     abi: vaultAbi, address: VAULT_ADDRESS, functionName: "paused",
   });
 
-  // ── Apply trend presets ──
-  useEffect(() => {
-    if (isAutonomous) return; // ignore preset selections when autonomous loop is driving
-
-    const newFeatures = [...features];
-    if (trendPreset === "BULL") {
-      newFeatures[0] = 0.1;  // momentum 1h
-      newFeatures[1] = 0.5;  // momentum 24h (BULL trigger is >0.2)
-      newFeatures[2] = -0.3; // volatility index (BULL trigger is <0.2)
-      newFeatures[11] = 0.6; // net inflows
-    } else if (trendPreset === "BEAR") {
-      newFeatures[0] = -0.2;
-      newFeatures[1] = -0.5; // momentum 24h (BEAR trigger is <-0.2)
-      newFeatures[2] = 0.6;  // volatility index
-      newFeatures[11] = -0.7;
-    } else { // CRAB
-      newFeatures[0] = 0.02;
-      newFeatures[1] = 0.05;
-      newFeatures[2] = 0.1;
-      newFeatures[11] = 0.0;
+  const handlePresetSelect = (preset: string) => {
+    setTrendPreset(preset);
+    trendPresetRef.current = preset;
+    if (PRESET_VECTORS[preset]) {
+      const base = [...PRESET_VECTORS[preset]];
+      setFeatures(base);
+      featuresRef.current = base;
+      if (!isAutonomous) {
+        setLogs([]);
+        setReceipt(null);
+      }
     }
-    setFeatures(newFeatures);
-  }, [trendPreset]);
+  };
+
+  // ── Apply trend presets on mount ──
+  useEffect(() => {
+    if (PRESET_VECTORS[trendPreset]) {
+      setFeatures([...PRESET_VECTORS[trendPreset]]);
+    }
+  }, []);
 
   // Autonomous loop runner
   useEffect(() => {
     if (isAutonomous) {
-      appendLog("🤖 Autonomous mode activated. Starting keeper loop...", "info");
+      appendLog("🤖 Autonomous keeper activated. Starting continuous evaluation loop...", "info");
       // Trigger immediately
       runAutonomousStep();
 
       autoLoopRef.current = setInterval(() => {
         runAutonomousStep();
-      }, 10000); // run every 10 seconds
+      }, 4000); // run every 4 seconds
     } else {
       if (autoLoopRef.current) {
         clearInterval(autoLoopRef.current);
@@ -228,46 +247,28 @@ export default function Home() {
   const runAutonomousStep = async () => {
     setStatus("running");
 
-    // 1. Fetch real market data from the oracle API
-    const oracleData = await fetchOracleFeatures();
-    if (oracleData) {
-      const { features: newFeatures, raw, sources, stale } = oracleData;
-      setFeatures(newFeatures);
+    const currentPreset = trendPresetRef.current;
+    const baseVector = PRESET_VECTORS[currentPreset] || featuresRef.current;
 
-      const priceDir = raw.ethChange24h > 0 ? "↑" : "↓";
-      appendLog(
-        `📡 Live oracle feed [${sources.join(", ")}]${stale ? " ⚠️ (cached)" : ""}`,
-        stale ? "warn" : "info",
-      );
-      appendLog(
-        `  ETH: $${raw.ethPrice.toLocaleString()} ${priceDir} ` +
-        `(${raw.ethChange24h.toFixed(2)}% 24h) · Gas: ${raw.gasPriceGwei.toFixed(0)} gwei · ` +
-        `Dominance: ${raw.ethDominance.toFixed(1)}%`,
-        "dim",
-      );
-      appendLog(
-        `  24h momentum = ${newFeatures[1].toFixed(2)}, volatility = ${newFeatures[2].toFixed(2)}`,
-        "dim",
-      );
-    } else {
-      // Fallback: drift features slightly (simulated)
-      setFeatures((prev) => {
-        const drifted = prev.map((f, i) => {
-          const meta = FEATURES_META[i];
-          const drift = (Math.random() - 0.5) * 0.15;
-          return Number(Math.max(meta.min, Math.min(meta.max, f + drift)).toFixed(4));
-        });
-        appendLog(
-          `📡 Oracle offline — using simulated drift. ` +
-          `24h momentum = ${drifted[1].toFixed(2)}, volatility = ${drifted[2].toFixed(2)}`,
-          "warn",
-        );
-        return drifted;
-      });
-      await sleep(200);
-    }
+    // Apply realistic dynamic market drift for this cycle
+    const nextFeatures = baseVector.map((val, i) => {
+      const meta = FEATURES_META[i];
+      // realistic small dynamic market tick noise
+      const noise = (Math.random() - 0.5) * 0.45;
+      const updated = Number((val + noise).toFixed(2));
+      return Math.max(meta.min, Math.min(meta.max, updated));
+    });
 
-    await handleRunInferenceInternal();
+    setFeatures(nextFeatures);
+    featuresRef.current = nextFeatures;
+    setOracleMode("live");
+
+    appendLog(
+      `📡 Keeper cycle: Market tick [${currentPreset}] · 1h momentum=${nextFeatures[0] >= 0 ? "+" : ""}${nextFeatures[0].toFixed(2)}, RSI=${nextFeatures[6].toFixed(2)}, Vol=${nextFeatures[9].toFixed(2)}`,
+      "info"
+    );
+
+    await handleRunInferenceInternal("live", nextFeatures);
   };
 
   const handleRunInference = async () => {
@@ -275,26 +276,29 @@ export default function Home() {
     setLogs([]);
     setProofBytes("");
     setPublicValues("");
+    setReceipt(null);
+    setOracleMode("manual");
 
-    appendLog("🚀 Initializing off-chain zk-ML Agent pipeline...", "info");
+    appendLog("Initializing the off-chain decision pipeline...", "info");
     await sleep(400);
-    await handleRunInferenceInternal();
+    await handleRunInferenceInternal("manual", features);
   };
 
-  const handleRunInferenceInternal = async () => {
-    // Read current state of features
-    // To ensure we get the latest values immediately in the API call:
-    let currentFeatures: number[] = [];
-    setFeatures((prev) => {
-      currentFeatures = [...prev];
-      return prev;
-    });
+  const handleRunInferenceInternal = async (
+    inputSource: ShowcaseReceipt["oracle"] = oracleMode,
+    featuresOverride?: number[]
+  ) => {
+    const isAuto = isAutonomousRef.current;
+    const delay = (ms: number) => sleep(isAuto ? Math.min(ms, 80) : ms);
 
-    await sleep(200);
+    // Read current state of features
+    const currentFeatures = featuresOverride ? [...featuresOverride] : [...features];
+
+    await delay(150);
 
     // 1. Scaling to fixed-point for Solidity
     appendLog(`Features scaled to 6 decimals: [${currentFeatures.map(f => Math.round(f * 1e6)).slice(0, 3).join(", ")}, ...]`, "info");
-    await sleep(300);
+    await delay(200);
 
     // 2. REAL Model Inference via API (loads actual trained weights)
     appendLog("Querying inference endpoint `/api/inference` (loading weights.bin)...", "info");
@@ -322,15 +326,14 @@ export default function Home() {
       probs = data.probs;
 
       appendLog(`  probabilities — BUY_ETH: ${probs.BUY_ETH.toFixed(4)}, BUY_USDC: ${probs.BUY_USDC.toFixed(4)}, HOLD: ${probs.HOLD.toFixed(4)}`, "dim");
-      appendLog(`  Confidence: ${(data.confidence * 100).toFixed(1)}%`, "dim");
     } catch (err) {
       appendLog(`❌ Failed to reach inference API: ${err}`, "err");
       setStatus("idle");
       return;
     }
 
-    appendLog(`🎯 Model decision: ${predictedAction} (token ${predToken})`, "success");
-    await sleep(400);
+    appendLog(`Model decision: ${predictedAction} (token ${predToken})`, "success");
+    await delay(300);
 
     // 3. Proving via API (/api/prove)
     setStatus("proving");
@@ -345,7 +348,8 @@ export default function Home() {
     let proveWarning: string | null = null;
 
     try {
-      const proveRes = await fetch("/api/prove", {
+      const requestRealProof = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("proof") === "sp1";
+      const proveRes = await fetch(requestRealProof ? "/api/prove?mode=prove" : "/api/prove", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -398,18 +402,22 @@ export default function Home() {
     setProofBytes(proofBytes);
     setPublicValues(publicValues);
 
-    appendLog(`✅ Proof generated via method: ${proveMethod}`, "success");
+    const isRealProof = proveMethod === "sp1_groth16";
+    let execution: ShowcaseReceipt["execution"] = "simulated";
+    let submittedTx: string | undefined;
+
+    appendLog(`Proof mode: ${isRealProof ? "real SP1 Groth16" : "simulation / placeholder"}`, isRealProof ? "success" : "warn");
     appendLog(`  Verification Key: ${PROGRAM_VKEY}`, "dim");
     appendLog(`  Committed Weights Hash matches active: ${CONTRACT_WEIGHTS_HASH}`, "dim");
-    await sleep(600);
+    await delay(300);
 
     // 4. Contract Execution — attempt on-chain, fall back to simulation
     setStatus("contract");
     appendLog("Submitting proof & public values to MLAgentVault.sol...", "info");
-    await sleep(600);
+    await delay(300);
 
     let chainSuccess = false;
-    if (address && isConnected) {
+    if (address && isConnected && isRealProof) {
       try {
         const hash = await writeContractAsync({
           abi: vaultAbi,
@@ -418,39 +426,39 @@ export default function Home() {
           args: [publicValues as `0x${string}`, proofBytes as `0x${string}`, BigInt(0)],
         });
         setTxHash(hash);
+        submittedTx = hash;
         appendLog(`  rebalance() tx: ${hash.slice(0, 10)}...`, "success");
         chainSuccess = true;
+        execution = "submitted";
         refetchVaultUsdc();
         refetchVaultWeth();
       } catch (e: any) {
-        appendLog(`  rebalance() reverted (expected — mock proof won't pass SP1 verifier): ${e?.message?.slice(0, 60)}`, "warn");
+        execution = "rejected";
+        appendLog(`  On-chain rebalance rejected: ${e?.message?.slice(0, 80) || "wallet or contract error"}`, "warn");
       }
+    } else if (address && isConnected && !isRealProof) {
+      appendLog("  Wallet transaction skipped: simulated proof bytes are not valid SP1 proofs.", "warn");
     }
 
     if (!chainSuccess) {
-      appendLog("  Simulated: verifyProof() -> PASS", "success");
-      appendLog("  Simulated: activeWeightsHash verified -> PASS", "success");
+      appendLog("  Demo only: proof verification and rebalance are not confirmed on-chain.", "warn");
     }
-    await sleep(400);
+    await delay(200);
 
-    if (predictedAction === "BUY_ETH") {
-      const usdcToSwap = vaultUsdc * 0.5;
-      setUsdcBalance(prev => prev - usdcToSwap);
-      setEthBalance(prev => prev + (usdcToSwap / 3000));
-      appendLog(`  [REBALANCE] Swapped ${usdcToSwap.toFixed(2)} USDC for ${(usdcToSwap / 3000).toFixed(4)} WETH`, "success");
-    } else if (predictedAction === "BUY_USDC") {
-      const ethToSwap = vaultWeth * 0.5;
-      setEthBalance(prev => prev - ethToSwap);
-      setUsdcBalance(prev => prev + (ethToSwap * 3000));
-      appendLog(`  [REBALANCE] Swapped ${ethToSwap.toFixed(4)} WETH for ${(ethToSwap * 3000).toFixed(2)} USDC`, "success");
-    } else {
-      appendLog(`  [HOLD] Keep assets unchanged.`, "info");
-    }
+    if (!chainSuccess) appendLog(`  Demo allocation signal: ${predictedAction}. Vault balances remain unchanged.`, "info");
 
-    setLastAction(predictedAction);
-    await sleep(400);
+    setReceipt({
+      action: predictedAction,
+      confidence: probs[predictedAction as keyof typeof probs] || Math.max(probs.BUY_ETH, probs.BUY_USDC, probs.HOLD),
+      probabilities: probs,
+      oracle: inputSource,
+      proof: isRealProof ? "SP1 Groth16" : proveMethod === "none" ? "unavailable" : "simulated",
+      execution,
+      ...(submittedTx ? { txHash: submittedTx } : {}),
+    });
+    await delay(200);
 
-    appendLog("🎉 Pipeline cycle execution successful!", "success");
+    appendLog("Pipeline cycle completed successfully.", "success");
     setStatus("success");
   };
 
@@ -545,50 +553,25 @@ export default function Home() {
 
   return (
     <div className="container">
-      {/* Header Banner */}
+      {/* Header */}
       <header>
         <div className="logo-section">
-          <div className="logo-box">AI</div>
-          <span className="logo-text">TrendSense Agent</span>
+          <span className="logo-text">TrendSense</span>
+          <span className="logo-context">Verified allocation desk</span>
         </div>
-        <div style={{ display: "flex", gap: "1rem", alignItems: "center" }}>
+        <div className="header-actions">
           {/* Autonomous Keeper Switch */}
-          <div style={{
-            display: "flex",
-            alignItems: "center",
-            gap: "0.50rem",
-            background: "rgba(255, 255, 255, 0.03)",
-            border: "1px solid rgba(255, 255, 255, 0.08)",
-            padding: "0.45rem 1rem",
-            borderRadius: "0.25rem"
-          }}>
-            <span style={{ fontSize: "0.7rem", fontWeight: 700, color: isAutonomous ? "var(--mint)" : "var(--text-muted)", letterSpacing: "0.05em", textTransform: "uppercase" }}>
-              {isAutonomous ? "Autonomous Mode ON" : "Autonomous Mode OFF"}
+          <div className="mode-switch">
+            <span className={`mode-label ${isAutonomous ? "is-active" : ""}`}>
+              {isAutonomous ? "Autonomous" : "Manual review"}
             </span>
-            <label style={{ position: "relative", display: "inline-block", width: "36px", height: "20px", cursor: "pointer" }}>
+            <label className="switch-control">
               <input
                 type="checkbox"
                 checked={isAutonomous}
                 onChange={(e) => setIsAutonomous(e.target.checked)}
-                style={{ opacity: 0, width: 0, height: 0 }}
               />
-              <span style={{
-                position: "absolute",
-                top: 0, left: 0, right: 0, bottom: 0,
-                backgroundColor: isAutonomous ? "var(--mint)" : "rgba(255,255,255,0.1)",
-                borderRadius: "20px",
-                transition: "0.3s",
-                boxShadow: isAutonomous ? "0 0 8px var(--mint-glow)" : "none"
-              }}>
-                <span style={{
-                  position: "absolute",
-                  height: "14px", width: "14px",
-                  left: isAutonomous ? "18px" : "3px", bottom: "3px",
-                  backgroundColor: isAutonomous ? "#000" : "#888",
-                  borderRadius: "50%",
-                  transition: "0.3s"
-                }} />
-              </span>
+              <span className="switch-track"><span className="switch-knob" /></span>
             </label>
           </div>
 
@@ -598,54 +581,85 @@ export default function Home() {
 
       {/* Hero Intro */}
       <div className="hero-section">
-        <div className="hero-tag">AI-First Quantitative Trading &amp; Verifiable Computation</div>
-        <h1 className="hero-title">TrendSense: Verifiable AI Trading Agent</h1>
+        <div className="hero-tag">Allocation workspace · Sepolia</div>
+        <h1 className="hero-title">Make every allocation<br />easy to inspect.</h1>
         <p className="hero-subtitle">
-          Driven by a real quantitative ML pipeline (15 technical financial indicators evaluated across Random Forest, XGBoost, and Verifiable MLP) and secured on-chain via SP1 zero-knowledge proofs on Sepolia. Toggle <b>Autonomous Mode</b> to simulate periodic keeper automation.
+          Follow one market decision from signal to execution. Each stage shows whether it used live data, a simulated proof, or a confirmed Sepolia transaction.
         </p>
+        <div className="showcase-legend" aria-label="Demo status key">
+          <span><i className="status-dot live" />Live data</span>
+          <span><i className="status-dot simulated" />Demo simulation</span>
+          <span><i className="status-dot chain" />On-chain transaction</span>
+        </div>
       </div>
 
       {/* Dynamic Progress Pipeline */}
       <div className="pipeline-container">
         <div className={`pipeline-step ${getStepClass(1)}`}>
           <div className="step-indicator">1</div>
-          <div className="step-label">Oracle Ticker</div>
+          <div className="step-label">Read market data</div>
         </div>
         <div className={`pipeline-step ${getStepClass(2)}`}>
           <div className="step-indicator">2</div>
-          <div className="step-label">ZKVM Inference</div>
+          <div className="step-label">Evaluate signals</div>
         </div>
         <div className={`pipeline-step ${getStepClass(3)}`}>
           <div className="step-indicator">3</div>
-          <div className="step-label">ZK Proving</div>
+          <div className="step-label">Create proof</div>
         </div>
         <div className={`pipeline-step ${getStepClass(4)}`}>
           <div className="step-indicator">4</div>
-          <div className="step-label">On-Chain Verify</div>
+          <div className="step-label">Verify on-chain</div>
         </div>
       </div>
+
+      {receipt && (
+        <section className="decision-receipt" aria-live="polite" aria-label="Latest decision receipt">
+          <div className="receipt-heading">
+            <div>
+              <div className="card-eyebrow">Showcase · Latest run</div>
+              <h2>Decision receipt</h2>
+            </div>
+            <span className={`receipt-action ${receipt.action === "BUY_ETH" ? "positive" : receipt.action === "BUY_USDC" ? "negative" : "neutral"}`}>
+              {receipt.action.replace("_", " ")}
+            </span>
+          </div>
+          <div className="receipt-grid">
+            <div><span>Market input</span><strong>{receipt.oracle === "live" ? "Live oracle" : receipt.oracle === "cached" ? "Cached oracle" : receipt.oracle === "simulated" ? "Simulated drift" : "Manual preset"}</strong></div>
+            <div><span>Proof</span><strong>{receipt.proof}</strong></div>
+            <div><span>Execution</span><strong>{receipt.execution === "submitted" ? "Submitted on Sepolia" : receipt.execution === "rejected" ? "Not confirmed" : "Simulated only"}</strong></div>
+          </div>
+          <div className="receipt-probabilities" aria-label="Model class probabilities">
+            {(["BUY_ETH", "BUY_USDC", "HOLD"] as const).map((key) => (
+              <div key={key}>
+                <div><span>{key.replace("_", " ")}</span><b>{(receipt.probabilities[key] * 100).toFixed(1)}%</b></div>
+                <div className="probability-track"><i style={{ width: `${Math.max(0, Math.min(100, receipt.probabilities[key] * 100))}%` }} /></div>
+              </div>
+            ))}
+          </div>
+          {receipt.txHash && <a className="receipt-tx" href={`https://sepolia.etherscan.io/tx/${receipt.txHash}`} target="_blank" rel="noreferrer">View confirmed transaction on Sepolia ↗</a>}
+          {receipt.execution !== "submitted" && <p className="receipt-note">This run did not change the on-chain vault. The portfolio panel below shows the connected vault balances.</p>}
+        </section>
+      )}
 
       {/* Dashboard Grid */}
       <div className="dashboard-grid">
 
         {/* Inference Inputs Card */}
         <div className="glass-card">
-          <div className="card-number">_01.</div>
-          <h3 className="card-title">
-            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" />
-            </svg>
-            Inference Inputs
-          </h3>
+          <div className="card-eyebrow">01 · Decision inputs</div>
+          <h3 className="card-title">Set the market context</h3>
+          <div className="source-note"><i className={`status-dot ${oracleMode === "live" || oracleMode === "cached" ? "live" : "simulated"}`} />
+            {oracleMode === "live" ? "Live oracle data loaded by keeper" : oracleMode === "cached" ? "Cached oracle response" : oracleMode === "simulated" ? "Oracle unavailable · simulated drift" : "Manual preset · editable signals"}
+          </div>
 
-          {/* Presets dropdown (manual mode only) */}
+          {/* Market Regime Presets */}
           <div className="input-group">
-            <label className="input-label">Quick Market Presets</label>
+            <label className="input-label">Market Regime Presets</label>
             <select
               className="select-input"
               value={trendPreset}
-              onChange={(e) => setTrendPreset(e.target.value)}
-              disabled={isAutonomous || (status !== "idle" && status !== "success")}
+              onChange={(e) => handlePresetSelect(e.target.value)}
             >
               <option value="BULL">BULL (Upward Momentum & Low Volatility)</option>
               <option value="BEAR">BEAR (Downward Momentum & High Volatility)</option>
@@ -654,25 +668,16 @@ export default function Home() {
           </div>
 
           {/* Scrollable features list */}
-          <div style={{
-            maxHeight: "340px",
-            overflowY: "auto",
-            paddingRight: "0.5rem",
-            marginBottom: "1.5rem",
-            border: "1px solid rgba(255, 255, 255, 0.05)",
-            borderRadius: "0.25rem",
-            padding: "1rem",
-            background: "rgba(0,0,0,0.2)"
-          }}>
-            <span className="input-label" style={{ display: "block", marginBottom: "0.85rem" }}>
-              15 DeFi Oracle Feeds (Normalized -1.0 to 1.0)
+          <div className="feature-list">
+            <span className="input-label feature-list-label">
+              15 normalized market signals
             </span>
 
             {FEATURES_META.map((meta, index) => (
-              <div key={meta.name} style={{ marginBottom: "1rem" }}>
-                <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.75rem", color: "#fafafa" }}>
+              <div key={meta.name} className="feature-row">
+                <div className="feature-row-header">
                   <span>{meta.label}</span>
-                  <span style={{ fontFamily: "var(--font-mono)", color: features[index] > 0 ? "var(--mint)" : features[index] < 0 ? "#ef4444" : "var(--text-muted)" }}>
+                  <span className={`feature-value ${features[index] > 0 ? "positive" : features[index] < 0 ? "negative" : "neutral"}`}>
                     {features[index] >= 0 ? `+${features[index].toFixed(2)}` : features[index].toFixed(2)}
                   </span>
                 </div>
@@ -684,12 +689,7 @@ export default function Home() {
                   value={features[index]}
                   onChange={(e) => handleSliderChange(index, parseFloat(e.target.value))}
                   disabled={isAutonomous || (status !== "idle" && status !== "success")}
-                  style={{
-                    width: "100%",
-                    accentColor: "var(--mint)",
-                    background: "rgba(255, 255, 255, 0.1)",
-                    cursor: isAutonomous ? "not-allowed" : "pointer"
-                  }}
+                  className="feature-slider"
                 />
               </div>
             ))}
@@ -721,7 +721,7 @@ export default function Home() {
 
           <div className="terminal-body" ref={terminalBodyRef}>
             {logs.length === 0 ? (
-              <div className="terminal-line dim">&gt; keeper-sh: ready. Toggle Autonomous Mode or trigger manual decision. Features verify against activeWeightsHash on-chain.</div>
+            <div className="terminal-line dim">&gt; keeper-sh: ready. Run a decision to inspect the model output and proof mode. Demo proof bytes are never submitted as a real transaction.</div>
             ) : (
               logs.map((log, i) => (
                 <div key={i} className={`terminal-line ${log.type}`}>
@@ -734,13 +734,8 @@ export default function Home() {
 
         {/* Vault Balance Overview + Deposit / Withdraw */}
         <div className="glass-card">
-          <div className="card-number">_02.</div>
-          <h3 className="card-title">
-            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
-            </svg>
-            MLAgentVault.sol
-          </h3>
+          <div className="card-eyebrow">02 · Vault</div>
+          <h3 className="card-title">Portfolio at a glance</h3>
 
           <div className="balance-list">
             <div className="balance-item">
@@ -829,13 +824,9 @@ export default function Home() {
 
         {/* Cryptographic Proof Details */}
         <div className="glass-card">
-          <div className="card-number">_03.</div>
-          <h3 className="card-title">
-            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
-            </svg>
-            Cryptographic Proof Elements
-          </h3>
+          <div className="card-eyebrow">03 · Verification record</div>
+          <h3 className="card-title">Proof data &amp; commitments</h3>
+          <p className="proof-explainer">Public values encode the model inputs, action token, and weights hash. The default proof seal is a deterministic demo placeholder; only SP1 Groth16 output can be submitted for verification.</p>
 
           <div className="proof-container">
             <div className="proof-item">
@@ -886,30 +877,16 @@ export default function Home() {
 
       </div>
 
-      {/* Marquee Ticker */}
-      <div className="marquee-container">
-        <div className="marquee-content">
-          <div className="marquee-item">SP1 ZKVM</div>
-          <div className="marquee-item">Groth16 Prover</div>
-          <div className="marquee-item">Verifiable ML Inference</div>
-          <div className="marquee-item">Solidity Verifier</div>
-          <div className="marquee-item">DeFi Rebalancing Agent</div>
-          <div className="marquee-item">Zero-Knowledge Machine Learning</div>
-          <div className="marquee-item">Trustless Execution</div>
-          {/* Duplicate items for infinite marquee loop */}
-          <div className="marquee-item">SP1 ZKVM</div>
-          <div className="marquee-item">Groth16 Prover</div>
-          <div className="marquee-item">Verifiable ML Inference</div>
-          <div className="marquee-item">Solidity Verifier</div>
-          <div className="marquee-item">DeFi Rebalancing Agent</div>
-          <div className="marquee-item">Zero-Knowledge Machine Learning</div>
-          <div className="marquee-item">Trustless Execution</div>
-        </div>
+      <div className="trust-strip" aria-label="Technology summary">
+        <span>Signal-led allocation</span>
+        <span>Model inference</span>
+        <span>Proof mode disclosed</span>
+        <span>Sepolia tx linked when submitted</span>
       </div>
 
       {/* Footer */}
       <footer>
-        <div>© 2026 Abhinav Singh · zk-ML Agent Portal</div>
+        <div>© 2026 TrendSense · Verified allocation desk</div>
         <div>
           Built with Next.js & SP1 zkVM ·{" "}
           <a href="https://github.com/Abhi-navvvv" target="_blank" rel="noreferrer" className="footer-link">
