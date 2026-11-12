@@ -7,14 +7,14 @@ test.describe('ZK ML Agent Dashboard E2E', () => {
 
     // Verify page title
     const title = page.locator('.hero-title');
-    await expect(title).toContainText('ZK-ML Keeper Vault Dashboard');
+    await expect(title).toContainText('Make every allocation');
 
     // Verify presets dropdown is visible
     const presetSelect = page.locator('select').first();
     await expect(presetSelect).toBeVisible();
 
-    // Verify MLAgentVault section is present
-    const vaultTitle = page.locator('text=MLAgentVault.sol');
+    // Verify Vault section is present
+    const vaultTitle = page.locator('text=Portfolio at a glance');
     await expect(vaultTitle).toBeVisible();
 
     // Verify logs terminal shows keeper-sh is ready
