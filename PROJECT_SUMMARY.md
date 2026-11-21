@@ -116,8 +116,8 @@ TrendSense splits the workload into two synchronized subsystems:
 - **Missing Value Handling:** Forward-fills missing price ticks (`ffill`); fills volume gaps with 0.
 - **Candle Integrity Verification:** Ensures $\text{High} \ge \max(\text{Open}, \text{Close})$ and $\text{Low} \le \min(\text{Open}, \text{Close})$.
 - **Strict Chronological Splitting:**
-  - **Train partition:** 1,976 hourly candles (June 28, 2026 05:00 UTC to September 18, 2026 12:00 UTC).
-  - **Test partition:** 494 hourly candles (September 18, 2026 13:00 UTC to October 09, 2026 02:00 UTC).
+  - **Train partition:** 1,976 hourly candles (June 28, 2026 07:00 UTC to September 18, 2026 14:00 UTC).
+  - **Test partition:** 494 hourly candles (September 18, 2026 15:00 UTC to October 09, 2026 04:00 UTC).
   - **No lookahead / No shuffling:** Prevents data leakage between past and future candles.
 
 ---
@@ -171,19 +171,19 @@ The system benchmarks 7 models across both classification and regression tasks:
 
 | Model | Model Type | Accuracy | Macro F1 | Precision | Recall | Strategy Return (%) | Benchmark (Buy & Hold) | Sharpe Ratio | Max Drawdown (%) | Win Rate (%) |
 |:---|:---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
-| **Random Forest** | Non-linear Ensemble | **62.75%** | 0.3353 | **72.97%** | 37.11% | **+3.38%** | +2.66% | **2.04** | -6.81% | **51.83%** |
-| **XGBoost** | Gradient Boosted Trees | 61.34% | **0.3385** | 48.16% | 36.82% | +1.48% | +2.66% | 1.00 | -7.77% | 50.55% |
-| **Logistic Regression** | Linear Baseline | 61.74% | 0.3269 | 43.98% | 36.33% | -0.43% | +2.66% | -0.19 | -6.81% | 50.84% |
-| **2-Layer MLP (Verifiable)** | Neural Network | 60.32% | 0.3107 | 38.81% | 35.08% | **+0.58%** | +2.66% | **0.52** | **-5.46%** | 51.11% |
-| **Buy & Hold (BTC)** | Passive Benchmark | — | — | — | — | +2.66% | +2.66% | 0.81 | -6.81% | — |
+| **XGBoost** | Gradient Boosted Trees | 59.51% | **0.3289** | 40.90% | **35.89%** | **+4.98%** | +2.31% | **3.27** | **-4.11%** | **53.26%** |
+| **Random Forest** | Non-linear Ensemble | **61.13%** | 0.2910 | **51.67%** | 34.66% | +3.86% | +2.31% | 2.72 | -5.16% | 51.08% |
+| **Logistic Regression** | Linear Baseline | **61.13%** | 0.3134 | 40.47% | 35.59% | -1.44% | +2.31% | -0.91 | -6.98% | 50.81% |
+| **2-Layer MLP (Verifiable)** | Neural Network | 58.50% | 0.2993 | 33.61% | 33.95% | -2.74% | +2.31% | -1.72 | -5.21% | 49.60% |
+| **Buy & Hold (BTC)** | Passive Benchmark | — | — | — | — | +2.31% | +2.31% | — | — | — |
 
 ### 2. Regression Benchmarks
 
 | Model | Model Type | RMSE (%) | MAE (%) | $R^2$ | Implied Strategy Return (%) | Sharpe Ratio | Max Drawdown (%) |
 |:---|:---|:---:|:---:|:---:|:---:|:---:|:---:|
-| **Ridge Regression** | L2 Linear | **0.3675%** | 0.2446% | -0.0287 | -1.91% | -0.97 | -7.36% |
-| **Random Forest Regressor** | Tree Ensemble | 0.3747% | **0.2445%** | -0.0693 | **+2.61%** | **1.52** | -7.36% |
-| **XGBoost Regressor** | Gradient Boosted | 0.3777% | 0.2462% | -0.0866 | +0.29% | 0.32 | -7.36% |
+| **Ridge Regression** | L2 Linear | **0.3655%** | 0.2437% | -0.0316 | -1.44% | -0.69 | -7.36% |
+| **Random Forest Regressor** | Tree Ensemble | 0.3686% | **0.2419%** | -0.0492 | **+1.66%** | **1.03** | -7.36% |
+| **XGBoost Regressor** | Gradient Boosted | 0.3776% | 0.2479% | -0.1009 | -0.80% | -0.34 | **-6.98%** |
 
 ---
 
@@ -198,8 +198,8 @@ The walk-forward backtest engine in `ml/03_train_eval.py` realistically models D
 - **No Lookahead:** Rebalance signal at hour $t$ trades at the close of hour $t$ and captures return $R_{t+1}$.
 
 ### Crucial Strategic Findings
-1. **Drawdown Protection:** The verifiable 2-Layer MLP achieved the lowest maximum drawdown of all models (**-5.46% vs -6.81% on Buy-and-Hold**). By switching to USDC during volatile downturns, the model conserved capital.
-2. **ZK-Verifiability Tradeoff:** While Random Forest delivered higher raw return off-chain, tree branching and conditional statements cause severe instruction cycle bloat in Zero-Knowledge VMs. The 2-Layer MLP (459 parameters) delivers positive return with optimal zkVM execution efficiency (~207k cycles, <0.05 seconds).
+1. **Tree Ensembles Lead Out-of-Sample Returns:** XGBoost achieved **+4.98%** return (Sharpe **3.27**, Max Drawdown **-4.11%**) and Random Forest achieved **+3.86%** (Sharpe **2.72**, Max Drawdown **-5.16%**), both beating BTC Buy-and-Hold (+2.31%).
+2. **ZK-Verifiability Tradeoff:** While tree ensembles deliver higher raw returns off-chain, branching and conditional logic cause instruction cycle bloat in Zero-Knowledge VMs. The 2-Layer MLP (459 parameters) provides optimal zkVM execution efficiency (~207k cycles, <0.05 seconds). On the latest test window, it contained max drawdown to **-5.21%** but posted a **-2.74%** return, making it a primary candidate for further feature and hyperparameter tuning.
 
 ---
 
@@ -224,7 +224,7 @@ Weights are exported as a contiguous little-endian IEEE 754 float32 byte array:
 
 ### Cryptographic Weights Commitment
 - Hashed using **Keccak-256**:
-  $$\text{activeWeightsHash} = \text{0x6bd72036440a1cb4298bfb4f7103b2c30880db0a68dd8dd4fbb2dac87627de38}$$
+  $$\text{activeWeightsHash} = \text{0xe4616721210ac642b340dc397555042e1bd0dd717cf985b51f71110b1eb2c7c7}$$
 - This hash is immutably pinned into the smart contract and verified inside the zkVM.
 
 ---
