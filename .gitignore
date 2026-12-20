@@ -26,6 +26,8 @@ venv/
 # System / IDEs
 .DS_Store
 .vscode/
+.obsidian/
+.claudian/
 
 # Solidity / Foundry
 contracts/out/
